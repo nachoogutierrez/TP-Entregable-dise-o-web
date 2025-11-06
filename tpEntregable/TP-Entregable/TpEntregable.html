@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>TP Entregable</title>
+    <link rel='stylesheet' href='https://code.jquery.com/ui/1.11.1/themes/smoothness/jquery-ui.css'>
+    <script src='https://code.jquery.com/jquery-1.12.4.js'></script>
+    <script src='https://code.jquery.com/ui/1.12.1/jquery-ui.js'></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            padding: 20px;
+            margin: 0;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-weight: 500;
+        }
+        
+        .table-container {
+            padding: 20px;
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        tfoot td {
+            padding: 15px;
+            background-color: #f8f9fa;
+        }
+        
+        input {
+            padding: 8px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            width: 100%;
+            font-size: 14px;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #6a11cb;
+            box-shadow: 0 0 0 2px rgba(106, 17, 203, 0.2);
+        }
+        
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background-color: #6a11cb;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #5a0db0;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        
+        .btn-danger {
+            background-color: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+        
+        .btn-success {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #218838;
+        }
+        
+        .action-cell {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .popup-content {
+            padding: 20px;
+        }
+        
+        .popup-content table {
+            width: 100%;
+            margin-bottom: 0;
+        }
+        
+        .popup-content td {
+            padding: 8px 0;
+            border: none;
+        }
+        
+        .popup-content input {
+            width: 100%;
+        }
+        
+        .popup-footer {
+            text-align: center;
+            margin-top: 15px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6c757d;
+        }
+        
+        .empty-state p {
+            margin: 0;
+            font-size: 16px;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 4px;
+            color: white;
+            font-weight: 500;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .notification.success {
+            background-color: #28a745;
+        }
+        
+        .notification.error {
+            background-color: #dc3545;
+        }
+        
+        .notification.show {
+            opacity: 1;
+        }
+    </style>
+    <script>
+        const url = 'https://api.restful-api.dev/objects'
+
+        window.onload = function () {
+            $('#popUp').hide()
+            getObjects()
+        }
+
+        //PROMESAS//
+
+        function loadObjects() {
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest() //objeto HTTP 
+                request.open('GET', url)
+                request.responseType = 'json'
+                request.onload = function () {
+                    if (request.status == 200) {
+                        resolve(request.response) 
+                    } else {
+                        reject(Error(request.statusText))
+                    }
+                }
+                request.onerror = function () {  //error en caso de que falle 
+                    reject(Error('Error: unexpected network error.'))
+                }
+                request.send()
+            })
+        }
+
+        function addObject() {
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest()
+                request.open('POST', url)
+                request.setRequestHeader('Content-Type', 'application/json')
+                var data = JSON.stringify({
+                    'color': document.getElementById('color').value,
+                    'price': document.getElementById('price').value
+                })
+                var object = JSON.stringify({
+                    'name': document.getElementById('name').value,
+                    'data': data
+                })
+                request.onload = function () {
+                    if (request.status == 200) {
+                        resolve(request.response)
+                    } else {
+                        reject(Error(request.statusText))
+                    }
+                }
+                request.onerror = function () {
+                    reject(Error('Error: unexpected network error.'))
+                }
+                request.send(object)
+            })
+        }
+
+        function removeObject(id) {
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest()
+                //request.open('DELETE', url + `/${id}`)
+                request.open('DELETE', url + '/' + id) //id del objeto que voy a borrar 
+                request.onload = function () {
+                    if (request.status == 200) {
+                        resolve(request.response)
+                    } else {
+                        reject(Error(request.statusText))
+                    }
+                }
+                request.onerror = function () {
+                    reject(Error('Error: unexpected network error.'))
+                }
+                request.send()
+            })
+        }
+
+        function modifyObject() {
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest()
+                request.open('PUT', url + `/${document.getElementsByName('id2')[0].value}`)
+                request.setRequestHeader('Content-Type', 'application/json')
+                var data = JSON.stringify({
+                    'color': document.getElementsByName('color2')[0].value,
+                    'price': document.getElementsByName('price2')[0].value
+                })
+                var object = JSON.stringify({
+                    'name': document.getElementsByName('name2')[0].value,
+                    'data': data
+                })
+                request.onload = function () {
+                    if (request.status == 200) {
+                        resolve(request.response)
+                    } else {
+                        reject(Error(request.statusText))
+                    }
+                }
+                request.onerror = function () {
+                    reject(Error('Error: unexpected network error.'))
+                }
+                request.send(object)
+            })
+        }
+
+        //FUNCIONES QUE CONSUMEN LAS PROMESAS//
+
+        function getObjects() {
+            loadObjects().then(response => {
+                // Eliminamos la alerta que interrumpe la experiencia de usuario
+                var tbody = document.querySelector('tbody')
+                tbody.innerHTML = ''
+                
+                // Verificamos si hay objetos para mostrar
+                if (response.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6">
+                                <div class="empty-state">
+                                    <p>No hay objetos para mostrar. Agrega el primero usando el formulario inferior.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                response.forEach(object => {
+                    if (object.data !== null && Object.hasOwn(object.data, 'color') && Object.hasOwn(object.data, 'price')) {
+                        insertTr(object, false)
+                    }
+                })
+            }).catch(reason => {
+                console.error(reason)
+                showNotification('Error al cargar los objetos', 'error')
+            })
+        }
+
+        function saveObject() {
+            if (document.getElementById('name').value.trim() !== '' &&
+                document.getElementById('color').value.trim() !== '' &&
+                document.getElementById('price').value.trim() !== '') {
+                addObject().then((response) => {
+                    var object = JSON.parse(response)
+                    var data = JSON.parse(object.data)
+                    object.data = data
+                    insertTr(object, true)
+                    showNotification('Objeto agregado correctamente', 'success')
+                }).catch(reason => {
+                    console.error(reason)
+                    showNotification('Error al agregar el objeto', 'error')
+                })
+            } else {
+                showNotification('Por favor, completa todos los campos', 'error')
+            }
+        }
+
+        function deleteObject(object) {
+            if (confirm('¿Estás seguro de que quieres eliminar este objeto?')) {
+                removeObject(object.id).then(() => {
+                    var rows = document.querySelectorAll('tr')
+                    rows.forEach(row => {
+                        if (row.getAttribute('id') === object.id) {
+                            row.remove()
+                            clearInputs()
+                        }
+                    })
+                    showNotification('Objeto eliminado correctamente', 'success')
+                    
+                    // Si no quedan objetos, mostramos el estado vacío
+                    if (document.querySelectorAll('tbody tr').length === 0) {
+                        getObjects();
+                    }
+                }).catch(reason => {
+                    console.error(reason)
+                    showNotification('Error al eliminar el objeto', 'error')
+                })
+            }
+        }
+
+        function updateObject() {
+            if (document.getElementsByName('name2')[0].value.trim() !== '' &&
+                document.getElementsByName('color2')[0].value.trim() !== '' &&
+                document.getElementsByName('price2')[0].value.trim() !== '') {
+                modifyObject().then(() => {
+                    var rows = document.querySelectorAll('tr')
+                    rows.forEach(row => {
+                        if (row.getAttribute('id') === document.getElementsByName('id2')[0].value) {
+                            var data = JSON.stringify({
+                                'color': document.getElementsByName('color2')[0].value,
+                                'price': document.getElementsByName('price2')[0].value
+                            })
+                            var object = JSON.stringify({
+                                'id': document.getElementsByName('id2')[0].value,
+                                'name': document.getElementsByName('name2')[0].value,
+                                'data': data
+                            })
+                            row.childNodes[1].innerHTML = document.getElementsByName('name2')[0].value,
+                                row.childNodes[2].innerHTML = document.getElementsByName('color2')[0].value,
+                                row.childNodes[3].innerHTML = document.getElementsByName('price2')[0].value
+                            row.childNodes[4].innerHTML = `<div class="action-cell"><button class="btn-secondary" onclick='viewObject(${object})'>VIEW</button></div>`
+                            row.childNodes[5].innerHTML = `<div class="action-cell"><button class="btn-danger" onclick='deleteObject(${object})'>DELETE</button></div>`
+                        }
+                    })
+                    $('#popUp').dialog('close')
+                    clearInputs()
+                    showNotification('Objeto actualizado correctamente', 'success')
+                }).catch(reason => {
+                    console.error(reason)
+                    showNotification('Error al actualizar el objeto', 'error')
+                })
+            } else {
+                showNotification('Por favor, completa todos los campos', 'error')
+            }
+        }
+
+        //FUNCIONES DE AGREGADO//
+
+        function insertTr(object, canChange) {
+            var tbody = document.querySelector('tbody')
+            
+            // Si estamos mostrando el estado vacío, lo eliminamos
+            if (tbody.querySelector('.empty-state')) {
+                tbody.innerHTML = '';
+            }
+            
+            var row = tbody.insertRow()
+            row.setAttribute('id', object.id)
+            var id = row.insertCell()
+            id.innerHTML = object.id
+            var name = row.insertCell()
+            name.innerHTML = object.name
+            var color = row.insertCell()
+            color.innerHTML = object.data.color
+            var price = row.insertCell()
+            price.innerHTML = object.data.price
+            var data = JSON.stringify({
+                'color': object.data.color,
+                'price': object.data.price
+            })
+            var object = JSON.stringify({
+                'id': object.id,
+                'name': object.name,
+                'data': data
+            })
+            if (canChange) {
+                var view = row.insertCell()
+                view.innerHTML = `<div class="action-cell"><button class="btn-secondary" onclick='viewObject(${object})'>VIEW</button></div>`
+                var del = row.insertCell()
+                del.innerHTML = `<div class="action-cell"><button class="btn-danger" onclick='deleteObject(${object})'>DELETE</button></div>`
+            }
+            clearInputs()
+        }
+
+        function viewObject(object) {
+            var data = JSON.parse(object.data)
+            document.getElementsByName('id2')[0].value = object.id
+            document.getElementsByName('name2')[0].value = object.name
+            document.getElementsByName('color2')[0].value = data.color
+            document.getElementsByName('price2')[0].value = data.price
+            $('#popUp').dialog({
+                closeText: '',
+                title: 'Editar Objeto',
+                width: 400,
+                modal: true
+            }).css('font-size', '15px')
+        }
+
+        function clearInputs() {
+            document.getElementById('name').value = ''
+            document.getElementById('color').value = ''
+            document.getElementById('price').value = ''
+            document.getElementById('name').focus()
+        }
+        
+        // Función para mostrar notificaciones
+        function showNotification(message, type) {
+            // Eliminar notificaciones anteriores
+            const existingNotifications = document.querySelectorAll('.notification');
+            existingNotifications.forEach(notification => notification.remove());
+            
+            // Crear nueva notificación
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            // Mostrar notificación
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 10);
+            
+            // Ocultar notificación después de 3 segundos
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    notification.remove();
+                }, 300);
+            }, 3000);
+        }
+    </script>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Gestión de Objetos</h1>
+        </div>
+        
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>NAME</th>
+                        <th>COLOR</th>
+                        <th>PRICE</th>
+                        <th colspan='2'>ACCIONES</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td></td>
+                        <td><input id='name' placeholder="Nombre del objeto" /></td>
+                        <td><input id='color' placeholder="Color" /></td>
+                        <td><input id='price' placeholder="Precio" /></td>
+                        <td colspan='2' style='text-align: center'>
+                            <button class="btn-success" onclick='saveObject()'>AGREGAR OBJETO</button>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <div id='popUp' style="overflow-x: hidden; display: none;">
+        <div class="popup-content">
+            <table>
+                <tr>
+                    <td><label for='id2' style='font-weight: bold'>ID</label></td>
+                    <td><input name='id2' style='text-align: right' readonly /></td>
+                </tr>
+                <tr>
+                    <td><label for='name2' style='font-weight: bold'>NAME</label></td>
+                    <td><input name='name2' style='text-align: right' /></td>
+                </tr>
+                <tr>
+                    <td><label for='color2' style='font-weight: bold'>COLOR</label></td>
+                    <td><input name='color2' style='text-align: right' /></td>
+                </tr>
+                <tr>
+                    <td><label for='price2' style='font-weight: bold'>PRICE</label></td>
+                    <td><input name='price2' style='text-align: right' /></td>
+                </tr>
+            </table>
+            <div class="popup-footer">
+                <button class="btn-primary" onclick='updateObject()'>ACTUALIZAR</button>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>
